@@ -148,3 +148,42 @@ def decide(member, share_id, review_id, choice, comment):
         subject_id=review.pk, aggregate_version=1,
     )
     return decision
+
+
+@transaction.atomic
+def submit_ticket(member, share_id, reference, subject, message):
+    from .models import SupportTicket
+
+    member = workspace_lock(member)
+    share = get_object_or_404(client_shares(member), pk=share_id)
+    ticket, created = SupportTicket.objects.get_or_create(
+        share=share, requester=member, reference=reference, defaults={"subject": subject, "message": message},
+    )
+    if (ticket.subject, ticket.message) != (subject, message):
+        raise ReviewConflict("This ticket reference already has different content.")
+    if created:
+        record_domain_change(agency_id=member.agency_id, actor_id=member.user_id,
+                             event_type="portal.ticket.opened", subject_id=ticket.pk, aggregate_version=1,
+                             data={"project_id": str(share.project_id)})
+    return ticket
+
+
+@transaction.atomic
+def resolve_ticket(member, project_id, ticket_id, reply):
+    from .models import SupportTicket
+
+    member = workspace_lock(member)
+    project = staff_project(member, project_id)
+    ticket = get_object_or_404(SupportTicket, pk=ticket_id, share__project=project, requester__agency_id=member.agency_id)
+    if ticket.resolved_at:
+        if ticket.reply != reply:
+            raise ReviewConflict("This ticket already has a reply.")
+        return ticket
+    ticket.reply = reply
+    ticket.resolved_by = member
+    ticket.resolved_at = timezone.now()
+    ticket.save(update_fields=["reply", "resolved_by", "resolved_at"])
+    record_domain_change(agency_id=member.agency_id, actor_id=member.user_id,
+                         event_type="portal.ticket.resolved", subject_id=ticket.pk, aggregate_version=2,
+                         data={"project_id": str(project.pk)})
+    return ticket

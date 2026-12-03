@@ -50,8 +50,9 @@ function calendarDays(mode: "month" | "week" | "list", anchor: string) {
   });
 }
 
-export function Campaigns({workspace, initial = ""}: {workspace: Workspace; initial?: string}) {
-  const [selected, setSelected] = useState(initial);
+export function Campaigns({workspace, initial = "", onNavigate}: {workspace: Workspace; initial?: string; onNavigate?: (id: string) => void}) {
+  const [selected, updateSelected] = useState(initial);
+  const setSelected = onNavigate ?? updateSelected;
   const [view, setView] = useState<"month" | "week" | "list">("list");
   const [anchor, setAnchor] = useState(dateKey(new Date()));
   const [search, setSearch] = useState("");
@@ -116,7 +117,7 @@ export function Campaigns({workspace, initial = ""}: {workspace: Workspace; init
       <select id="active-campaign" className="control" value={selected} onChange={(event) => setSelected(event.target.value)}>
         <option value="">Select a campaign</option>{catalog.data.campaigns.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
       </select>
-      {catalog.data.projects.length > 0 && <details className="panel"><summary>Create campaign</summary>
+      {catalog.data.projects.length > 0 && <details className="panel" open={selected ? undefined : true}><summary>Create campaign</summary>
         <form className="mt-3 grid gap-2 sm:grid-cols-2" onSubmit={submit("")}>
           <Field label="Campaign title" name="title" /><Field label="Campaign objective" name="objective" />
           <label className="grid gap-1">Campaign type<input required className="control" name="kind" list="campaign-types" />

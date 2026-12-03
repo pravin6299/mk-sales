@@ -80,3 +80,7 @@ A priced invoice stores its subtotal, tax, discount and rounding snapshot. Credi
 A refund references the immutable payment, its requested amount, an external-reference label, requester, reason and optional matching credit. The payment/reference pair is unique. Pending and approved requests reserve the original amount against duplicate allocation. The approval constraint requires a different user and requires a credit link when reconciliation is selected. Credits, refunds and payments stay independently traceable. Confirmed refunds reduce net cash. A refund alone reopens receivables. A matching credit also reduces revenue and adjusts the original tax breakdown.
 
 Rejection records a separate reviewer, timestamp and reason. Rejected requests retain idempotency history and release their reservations. Approval and rejection are mutually exclusive, and neither rewrites the original payment.
+
+### Client support requests
+
+A support request belongs to one shared project and one requesting client membership. A submission reference is unique within that pair and rejects a replay with altered content. Agency resolution records the responding membership, reply and timestamp together. Scope checks require an active grant for the requester and project-level portal administration for staff. Ticket audit events identify the project and ticket without copying message text.

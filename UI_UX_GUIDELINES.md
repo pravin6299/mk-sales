@@ -66,3 +66,7 @@ Use the grouped sidebar, entitlement-based sections and keyboard skip link. Work
 Open a profile from workspace search. Focus moves to the record heading. The overview stays visible while related records expand in labeled disclosure sections. Sections show up to 20 records with a continuation indicator, and an available workflow action opens the domain tool. Private file links reuse the protected download endpoint. Refund requests and approvals appear under their original payment. Preserve focus, visible labels and responsive wrapping.
 
 Use the [WCAG 2.2 AA criteria](https://www.w3.org/TR/WCAG22/) for manual sign-off. Automated axe scans complement keyboard, reflow and assistive technology testing. Track the exact screens and states sampled in build status.
+
+### Owner testing updates
+
+Progressive profile sections paginate only when more than 20 records are available. Opening or paging a section preserves the rest of the profile. The client portal places private support requests apart from exact-version creative decisions. Agency replies appear under the original request, with a clear open or resolved state.

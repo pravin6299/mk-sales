@@ -15,8 +15,9 @@ type InboxData = {
   projects: {id: string; title: string}[];
 };
 
-export function Inbox({workspace, initial = ""}: {workspace: Workspace; initial?: string}) {
-  const [selected, setSelected] = useState(initial);
+export function Inbox({workspace, initial = "", onNavigate}: {workspace: Workspace; initial?: string; onNavigate?: (id: string) => void}) {
+  const [selected, updateSelected] = useState(initial);
+  const setSelected = onNavigate ?? updateSelected;
   const [unread, setUnread] = useState(false);
   const root = `/workspaces/${workspace.id}/inbox/`;
   const query = useQuery({queryKey: ["agencyflow", workspace.id, "inbox", selected, unread],

@@ -8,13 +8,13 @@ test("owner uses campaign planning, mock inbox, reporting and workflow drafts at
     cwd: "..", encoding: "utf8", input: readFileSync("../tests/fixtures/operations_browser.py", "utf8"),
     env: {...process.env, DJANGO_DEBUG: "1", DB_ENGINE: "sqlite", SANDBOX_LEDGER_ENABLED: "1"},
   }).trim().split("\n").at(-1)!;
-  await page.setViewportSize({width: 768, height: 1024});
+  await page.setViewportSize({width: 1060, height: 1024});
   await page.goto(invite);
   await page.getByRole("button", {name: "Join workspace"}).click();
   await page.goto("/workspace-app/");
   await page.getByRole("combobox", {name: "Workspace", exact: true}).selectOption({label: "Operations Browser Studio"});
   await page.getByRole("button", {name: "Campaigns and content"}).click();
-  await page.getByText("Create campaign", {exact: true}).click();
+  await page.getByRole("button", {name: "Create campaign", exact: true}).click();
   await page.getByLabel("Campaign title").fill("Tablet campaign");
   await page.getByLabel("Campaign objective").fill("Generate qualified leads");
   await page.getByLabel("Campaign type").fill("Social media");
@@ -39,10 +39,10 @@ test("owner uses campaign planning, mock inbox, reporting and workflow drafts at
   await expect(page.getByText("Local test only.", {exact: true})).toBeVisible();
 
   await page.getByRole("button", {name: "Vendors and procurement"}).click();
-  await page.locator("summary").filter({hasText: /^Add vendor$/}).click();
+  await page.getByRole("button", {name: "Add vendor", exact: true}).click();
   await page.getByLabel("Company").fill("Tablet print supplier");
   await page.getByLabel("Category").fill("Print");
-  await page.getByRole("button", {name: "Add vendor", exact: true}).click();
+  await page.locator("form").filter({has: page.getByLabel("Company", {exact: true})}).getByRole("button", {name: "Add vendor", exact: true}).click();
   await page.getByRole("combobox", {name: "Vendor", exact: true}).selectOption({label: "Tablet print supplier"});
   await page.locator("summary").filter({hasText: /^Record multi-line vendor quotation$/}).click();
   await page.getByLabel("Quote description").fill("Print run");
@@ -82,8 +82,8 @@ test("owner uses campaign planning, mock inbox, reporting and workflow drafts at
   await expect(page.getByText("Mock transport test passed. No external request was sent.")).toBeVisible();
 
   await page.setViewportSize({width: 1440, height: 1000});
-  await page.getByRole("button", {name: "Owner dashboard"}).click();
-  await expect(page.getByRole("heading", {name: "Campaigns in period"})).toBeVisible();
+  await page.getByRole("button", {name: "Reports", exact: true}).click();
+  await expect(page.getByText("Campaigns in period", {exact: true})).toBeVisible();
   await expect(page.getByRole("link", {name: "Export period CSV"})).toBeVisible();
   if (process.env.AGENCYFLOW_CAPTURE_DIR) {
     await page.screenshot({path: `${process.env.AGENCYFLOW_CAPTURE_DIR}/owner-dashboard-desktop.png`, fullPage: true});

@@ -30,11 +30,17 @@ def price(subtotal, discount, tax_rate, rounding):
                    "tax": str(tax), "rounding": rounding}
 
 
-def totals(invoice):
-    credits = invoice.credits.aggregate(amount=Sum("amount", default=0), tax=Sum("tax", default=0))
-    paid = invoice.payments.aggregate(amount=Sum("amount", default=0))["amount"]
-    refunded = Refund.objects.filter(payment__invoice=invoice, approved_at__isnull=False).aggregate(
-        total=Sum("amount", default=0))["total"]
+def totals(invoice, *, prefetched=False):
+    if prefetched:
+        credits = {key: sum(getattr(note, key) for note in invoice.credits.all()) for key in ("amount", "tax")}
+        payments = list(invoice.payments.all())
+        paid = sum(payment.amount for payment in payments)
+        refunded = sum(refund.amount for payment in payments for refund in payment.refunds.all() if refund.approved_at)
+    else:
+        credits = invoice.credits.aggregate(amount=Sum("amount", default=0), tax=Sum("tax", default=0))
+        paid = invoice.payments.aggregate(amount=Sum("amount", default=0))["amount"]
+        refunded = Refund.objects.filter(payment__invoice=invoice, approved_at__isnull=False).aggregate(
+            total=Sum("amount", default=0))["total"]
     paid -= refunded
     tax = Decimal(invoice.pricing.get("tax", "0")) - credits["tax"]
     adjusted = invoice.amount - credits["amount"]

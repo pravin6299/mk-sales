@@ -83,3 +83,26 @@ class ClientNotice(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["member", "review"], name="unique_portal_review_notice")]
+
+
+class SupportTicket(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    share = models.ForeignKey(ProjectShare, on_delete=models.PROTECT)
+    requester = models.ForeignKey("agencies.Membership", on_delete=models.PROTECT, related_name="+")
+    reference = models.UUIDField()
+    subject = models.CharField(max_length=120)
+    message = models.TextField(max_length=2000)
+    created_at = models.DateTimeField(auto_now_add=True)
+    reply = models.TextField(max_length=2000, blank=True)
+    resolved_by = models.ForeignKey("agencies.Membership", on_delete=models.PROTECT, related_name="+", null=True)
+    resolved_at = models.DateTimeField(null=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["share", "requester", "reference"], name="unique_portal_ticket_submission"),
+            models.CheckConstraint(condition=(
+                models.Q(resolved_at__isnull=True, resolved_by__isnull=True, reply="")
+                | (models.Q(resolved_at__isnull=False, resolved_by__isnull=False) & ~models.Q(reply=""))
+            ), name="valid_portal_ticket_resolution"),
+        ]
+        indexes = [models.Index(fields=["share", "-created_at", "id"])]

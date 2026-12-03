@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 
 import { mutate, read, type Workspace } from "./api";
 import { Button } from "./components/ui/button";
@@ -19,6 +19,15 @@ type Rule = {
 };
 type Template = { action: string; label: string; trigger: string; when: string; fields: { source?: string[] } };
 type Run = { id: string; rule: string; status: string; error: string; attempts: number; approval_prompt?: string | null };
+function templateGroup(template: Template) {
+  const action = template.action;
+  if (action.startsWith("lead.")) return "Lead assignment and follow-up";
+  if (action.startsWith("invoice.")) return "Invoices and payment reminders";
+  if (action.startsWith("portal.review")) return "Client approvals";
+  if (action.startsWith("deal.") || action.startsWith("task.")) return "Projects and tasks";
+  if (action.includes("renew")) return "Contract renewal";
+  return "Operational notifications";
+}
 type Step = { attempt: number; outcome: string; code: string };
 type Center = {
   workspace_paused: boolean;
@@ -35,6 +44,14 @@ export function AutomationCenter({ workspace }: { workspace: Workspace }) {
   const path = `/workspaces/${workspace.id}/automations/`;
   const query = useQuery({ queryKey: key, queryFn: ({ signal }) => read<Center>(path, signal) });
   const [showVisual, setShowVisual] = useState(false);
+  const [configuring, setConfiguring] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [delayUnit, setDelayUnit] = useState(60);
+  useEffect(() => {
+    const current = dialog.current;
+    if (configuring && current && !current.open) current.showModal();
+    else if (!configuring && current?.open) current.close();
+  }, [configuring]);
   const [inspected, setInspected] = useState<string>();
   const history = useQuery({
     queryKey: [...key, inspected],
@@ -75,6 +92,8 @@ export function AutomationCenter({ workspace }: { workspace: Workspace }) {
     setAssignee(String(row.parameters.assignee ?? ""));
     setTaskTitle(row.parameters.title ?? "");
     setDelay(row.delay_seconds);
+    setDelayUnit([86400, 3600, 60, 1].find((unit) => row.delay_seconds % unit === 0 && row.delay_seconds > 0) ?? 60);
+    setConfiguring(true);
     setMessage("");
   }
 
@@ -97,11 +116,33 @@ export function AutomationCenter({ workspace }: { workspace: Workspace }) {
         {showVisual && workspace.modules.includes("visual_automation") && <Suspense fallback={<p role="status">Loading visual editor…</p>}><VisualWorkflow workspace={workspace}
           templates={query.data.templates} assignees={query.data.assignees}
           onPublished={() => { void query.refetch(); }} /></Suspense>}
-        {!showVisual && <form className="panel grid gap-4" onSubmit={(event) => {
+        {!showVisual && <section className="space-y-3" aria-label="Available templates">
+          <h2 className="text-lg font-semibold">Business templates</h2>
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {query.data.templates.map((item) => {
+              const rules = query.data.rules.filter((entry) => entry.action === item.action);
+              return <article key={item.action} className="panel flex flex-col gap-2">
+                <p className="text-xs font-medium text-slate-600">{templateGroup(item)}</p>
+                <h3 className="font-semibold">{item.label}</h3>
+                <p className="text-sm text-slate-600">{item.when}</p>
+                <p className="text-sm">{rules.some((entry) => entry.enabled) ? "Active rule exists" : "No active rule"}</p>
+                <Button className="mt-auto self-start" onClick={() => {
+                  setEditing(undefined); setAction(item.action); setName(item.label); setAssignee(""); setTaskTitle("");
+                  setSource(""); setSample(""); setMessage(""); setDelayUnit(60);
+                  setDelay(["lead.followup.escalate", "portal.review.escalate"].includes(item.action) ? 86400 : 0);
+                  setConfiguring(true);
+                }}>Configure {item.label}</Button>
+              </article>;
+            })}
+          </div>
+        </section>}
+        {!showVisual && <dialog ref={dialog} className="commercial-dialog" aria-labelledby="configure-automation" onCancel={(event) => {
+          event.preventDefault(); setConfiguring(false);
+        }}><form className="grid gap-4" onSubmit={(event) => {
           event.preventDefault();
           operation.mutate({ address: editing ? `${path}${editing}/` : path, payload: rule, method: editing ? "PUT" : "POST" });
         }}>
-          <h2 className="font-semibold">{editing ? "Edit automation" : "Create automation"}</h2>
+          <h2 id="configure-automation" className="text-xl font-semibold">{editing ? "Edit automation" : "Configure template"}</h2>
           <label className="grid gap-1">Name<input className="control" required maxLength={120} value={name} onChange={(e) => setName(e.target.value)} /></label>
           <p>{template?.when}</p>
           {template?.fields.source && <label className="grid gap-1">If lead source is
@@ -111,7 +152,9 @@ export function AutomationCenter({ workspace }: { workspace: Workspace }) {
           </label>}
           <div className="grid gap-1"><label htmlFor="automation-action">Then</label>
             <select id="automation-action" className="control" value={action} onChange={(e) => { setAction(e.target.value); setSource(""); setSample(""); setDelay(["lead.followup.escalate", "portal.review.escalate"].includes(e.target.value) ? 86400 : 0); }}>
-              {query.data.templates.map((item) => <option key={item.action} value={item.action}>{item.label}</option>)}
+              {[...new Set(query.data.templates.map(templateGroup))].map((group) =>
+                <optgroup key={group} label={group}>{query.data.templates.filter((item) => templateGroup(item) === group)
+                  .map((item) => <option key={item.action} value={item.action}>{item.label}</option>)}</optgroup>)}
             </select>
           </div>
           {action === "lead.assign" && <div className="grid gap-1"><label htmlFor="automation-assignee">Assignee</label>
@@ -120,7 +163,13 @@ export function AutomationCenter({ workspace }: { workspace: Workspace }) {
             </select>
           </div>}
           {action === "deal.won.task" && <label className="grid gap-1">Generated task title<input className="control" required maxLength={120} value={taskTitle} onChange={(event) => setTaskTitle(event.target.value)} /></label>}
-          <label className="grid gap-1">Delay in seconds<input className="control" type="number" min={0} max={604800} value={delay} onChange={(e) => setDelay(Number(e.target.value))} /></label>
+          <div className="grid grid-cols-2 gap-2">
+            <label className="grid gap-1">Delay<input className="control" type="number" min={0} max={604800 / delayUnit} step="any"
+              value={delay / delayUnit} onChange={(event) => setDelay(Math.round(Number(event.target.value) * delayUnit))} /></label>
+            <label className="grid gap-1">Delay unit<select aria-label="Delay unit" className="control" value={delayUnit} onChange={(event) => setDelayUnit(Number(event.target.value))}>
+              <option value="60">Minutes</option><option value="3600">Hours</option><option value="86400">Days</option><option value="1">Seconds</option>
+            </select></label>
+          </div>
           {template?.fields.source && <label className="grid gap-1">Dry-run sample source
             <select className="control" value={sample} onChange={(e) => setSample(e.target.value)}>
               <option value="">No source</option>{template?.fields.source?.map((value) => <option key={value}>{value}</option>)}
@@ -131,10 +180,10 @@ export function AutomationCenter({ workspace }: { workspace: Workspace }) {
             <Button type="button" disabled={!valid || operation.isPending} onClick={() => operation.mutate({
               address: `${path}dry-run/`, payload: { rule, sample: sample ? { source: sample } : {} },
             })}>Dry run</Button>
-            {editing && <Button type="button" onClick={() => { setEditing(undefined); setName(""); }}>New automation</Button>}
+            <Button type="button" onClick={() => setConfiguring(false)}>Close</Button>
           </div>
           {message && <p role="status">{message}</p>}
-        </form>}
+        </form></dialog>}
         <section className="panel space-y-3">
           <h2 className="font-semibold">Automations</h2>
           {query.data.rules.length === 0 && <p>No automations yet.</p>}

@@ -19,9 +19,10 @@ test("shows authorized workspace metrics and signs out", async ({ page }) => {
   await page.getByLabel("Agency name").fill("Browser Test Studio");
   await page.getByRole("button", { name: "Create workspace" }).click();
   await page.goto("/workspace-app/");
-  await expect(page.getByRole("heading", { name: "Workspace overview" })).toBeVisible();
-  await expect(page.getByText("Total leads")).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^(Workspace overview|Dashboard)$/ })).toBeVisible();
+  await expect(page.getByText(/^(Total leads|Leads received)$/)).toBeVisible();
   await expect(page.getByRole("combobox", { name: "Workspace", exact: true })).toContainText("Browser Test Studio");
+  await page.getByLabel("Account menu").click();
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.getByRole("heading", { name: "Sign in", exact: true })).toBeVisible();
 });

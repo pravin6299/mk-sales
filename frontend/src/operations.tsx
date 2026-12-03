@@ -9,10 +9,10 @@ type Option = { id: number | string; label: string };
 type Field = { name: string; label: string; type?: string; options?: Option[]; optional?: boolean };
 type Command = (command: string, fields: Record<string, unknown>) => void;
 
-function ActionForm({ title, command, fields, fixed = {}, pending, submit }: {
-  title: string; command: string; fields: Field[]; fixed?: Record<string, string>; pending: boolean; submit: Command;
+function ActionForm({ title, command, fields, fixed = {}, pending, submit, expanded }: {
+  title: string; command: string; fields: Field[]; fixed?: Record<string, string>; pending: boolean; submit: Command; expanded?: boolean;
 }) {
-  return <details className="rounded border border-slate-200 p-3">
+  return <details open={expanded} className="rounded border border-slate-200 p-3">
     <summary>{title}</summary>
     <form className="mt-3 grid gap-2 sm:grid-cols-2" onSubmit={(event) => {
       event.preventDefault();
@@ -67,8 +67,9 @@ function useCommand(workspace: Workspace, refresh: () => void) {
   });
 }
 
-export function Procurement({workspace, initial = ""}: {workspace: Workspace; initial?: string}) {
-  const [selected, setSelected] = useState(initial);
+export function Procurement({workspace, initial = "", onNavigate}: {workspace: Workspace; initial?: string; onNavigate?: (id: string) => void}) {
+  const [selected, updateSelected] = useState(initial);
+  const setSelected = onNavigate ?? updateSelected;
   const root = `/workspaces/${workspace.id}/procurement/`;
   const query = useQuery({queryKey: ["agencyflow", workspace.id, "procurement", selected],
     queryFn: ({signal}) => read<ProcurementData>(`${root}${selected ? `?vendor=${selected}` : ""}`, signal)});
@@ -88,7 +89,7 @@ export function Procurement({workspace, initial = ""}: {workspace: Workspace; in
       <select id="selected-vendor" className="control" value={selected} onChange={(event) => setSelected(event.target.value)}>
         <option value="">Select vendor</option>{data.vendors.map((row) => <option value={row.id} key={row.id}>{row.company}</option>)}
       </select>
-      {data.sandbox && <ActionForm title="Add vendor" command="vendor" fields={[
+      {data.sandbox && <ActionForm title="Add vendor" command="vendor" expanded={selected ? undefined : true} fields={[
         {name: "company", label: "Company"}, {name: "category", label: "Category"}, {name: "email", label: "Email", type: "email", optional: true},
       ]} {...fields} />}
       {vendor && <div className="panel space-y-4">
@@ -151,8 +152,9 @@ const metrics = [
   ["receivable", "Customer receivable"], ["payable", "Vendor payable"], ["profit", "Gross profit on invoiced revenue"],
 ] as const;
 
-export function Costing({workspace}: {workspace: Workspace}) {
-  const [selected, setSelected] = useState("");
+export function Costing({workspace, initial = "", onNavigate}: {workspace: Workspace; initial?: string; onNavigate?: (id: string) => void}) {
+  const [selected, updateSelected] = useState(initial);
+  const setSelected = onNavigate ?? updateSelected;
   const root = `/workspaces/${workspace.id}/costing/`;
   const query = useQuery({queryKey: ["agencyflow", workspace.id, "costing", selected],
     queryFn: ({signal}) => read<CostingData>(`${root}${selected ? `?project=${selected}` : ""}`, signal)});

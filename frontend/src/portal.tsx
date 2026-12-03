@@ -9,6 +9,8 @@ type Review = {
   decision: { choice: string; comment: string; at: string } | null;
   comments: { text: string; from_client: boolean; created_at: string }[];
 };
+type Ticket = {id: string; subject: string; message: string; reply: string; resolved_at: string | null};
+
 type Project = { id: string; title: string; client: string };
 type ProjectDetail = {
   title: string; unread: number; client: string;
@@ -20,6 +22,7 @@ type ProjectDetail = {
     payments: { reference: string; amount: string; received_at: string }[] } | null;
   monthly_invoices: NonNullable<ProjectDetail["invoice"]>[];
   reviews: Review[];
+  tickets: Ticket[];
 };
 type AdminData = {
   published: boolean; show_quote: boolean; show_billing: boolean;
@@ -28,6 +31,7 @@ type AdminData = {
   milestones: { id: string; title: string; completed: boolean }[];
   grants: { id: number; active: boolean; member__user__federatedidentity__verified_email: string | null }[];
   reviews: Review[];
+  tickets: Ticket[];
 };
 
 function usePortalWrite<T>(path: string, refresh: () => void, success?: (data: T) => void) {
@@ -92,6 +96,7 @@ export function ClientPortal({ workspace }: { workspace: Workspace }) {
         <p className="whitespace-pre-wrap">{contract.summary}</p>
         {contract.renewal_on && <p>Renews {contract.renewal_on}</p>}
       </section>)}
+      <ClientTickets key={share?.id} path={path} rows={project.tickets} refresh={() => void query.refetch()} />
       <h2 className="text-xl font-semibold">Deliverables and activity</h2>
       {project.reviews.length === 0 && <p>No deliverables have been shared.</p>}
       {project.reviews.map((review, index) => <section className="panel space-y-3" key={review.id}>
@@ -140,6 +145,7 @@ export function ClientPortal({ workspace }: { workspace: Workspace }) {
 export function StaffPortal({ workspace, projectId }: { workspace: Workspace; projectId: string }) {
   const path = `/workspaces/${workspace.id}/portal-admin/${projectId}/`;
   const [invite, setInvite] = useState("");
+  const [area, setArea] = useState("Access");
   const query = useQuery({
     queryKey: ["agencyflow", workspace.id, "portal-admin", projectId],
     queryFn: ({ signal }) => read<AdminData>(path, signal),
@@ -155,12 +161,27 @@ export function StaffPortal({ workspace, projectId }: { workspace: Workspace; pr
       action.mutate({ route: `${route}/`, payload: transform ? transform(values) : Object.fromEntries(values) });
     };
   }
-  return <details className="panel">
-    <summary className="font-semibold">Client sharing</summary>
+  return <section className="panel">
+    <h2 className="mb-3 font-semibold">Client sharing</h2>
+    <nav className="record-sections" aria-label="Client sharing sections">
+      {["Access", "Approvals", "Milestones & contracts", "Support"].map((name) =>
+        <Button key={name} aria-pressed={area === name} onClick={() => setArea(name)}>{name}</Button>)}
+    </nav>
     {query.isPending && <p role="status">Loading sharing controls…</p>}
     {query.isError && <p role="alert">Sharing controls unavailable.</p>}
     {data && <div className="mt-4 space-y-4">
-      <form className="grid gap-2" onSubmit={submit("publish", (values) => Object.fromEntries(
+      {area === "Support" && <section aria-label="Client support requests" className="space-y-3">
+        <h3 className="font-semibold">Client support requests</h3>
+        {data.tickets.length === 0 && <p>No support requests.</p>}
+        {data.tickets.map((ticket) => <article key={ticket.id} className="rounded-md border border-slate-200 p-3">
+          <TicketText ticket={ticket} />
+          {!ticket.resolved_at && <form className="mt-2 grid gap-2" onSubmit={submit(`tickets/${ticket.id}`)}>
+            <label className="grid gap-1">Reply to {ticket.subject}<textarea className="control" required maxLength={2000} name="reply" /></label>
+            <Button type="submit" disabled={action.isPending}>Reply and resolve</Button>
+          </form>}
+        </article>)}
+      </section>}
+      {area === "Access" && <><form className="work-form grid gap-2" onSubmit={submit("publish", (values) => Object.fromEntries(
         ["published", "show_quote", "show_billing"].map((field) => [field, values.has(field)]),
       ))}>
         <label><input type="checkbox" name="published" defaultChecked={data.published} /> Publish project to invited clients</label>
@@ -176,7 +197,8 @@ export function StaffPortal({ workspace, projectId }: { workspace: Workspace; pr
       {data.grants.map((grant) => <div key={grant.id} className="flex flex-wrap items-center gap-2">
         <span>{grant.member__user__federatedidentity__verified_email || "Client member"} · {grant.active ? "Active" : "Revoked"}</span>
         {grant.active && <Button disabled={action.isPending} onClick={() => action.mutate({route: `revoke/${grant.id}/`, payload: {}})}>Revoke access</Button>}
-      </div>)}
+      </div>)}</>}
+      {area === "Approvals" && <>
       {data.deliverables.length > 0 && <form className="grid gap-2" onSubmit={submit("review", (values) => ({
         deliverable_id: values.get("deliverable_id"), attachment_id: values.get("attachment_id") || null,
       }))}>
@@ -193,8 +215,9 @@ export function StaffPortal({ workspace, projectId }: { workspace: Workspace; pr
         {review.decision?.comment && <p>{review.decision.comment}</p>}
         {review.comments.map((comment, index) => <p key={index}>{comment.from_client ? "Client" : "Agency"} · {comment.text}</p>)}
         <CommentForm pending={action.isPending} onSend={(text) => action.mutate({route: `comment/${review.id}/`, payload: { text }})} />
-      </section>)}
-      <form className="grid gap-2" onSubmit={submit("milestone")}>
+      </section>)}</>}
+      {area === "Milestones & contracts" && <>
+      <form className="work-form grid gap-2" onSubmit={submit("milestone")}>
         <label className="grid gap-1">Milestone name<input className="control" name="title" required maxLength={120} /></label>
         <label className="grid gap-1">Milestone due date<input className="control" name="due_on" type="date" required /></label>
         <Button type="submit" disabled={action.isPending}>Add shared milestone</Button>
@@ -211,8 +234,42 @@ export function StaffPortal({ workspace, projectId }: { workspace: Workspace; pr
         <label className="grid gap-1">Renewal date<input className="control" name="renewal_on" type="date" /></label>
         <Button type="submit" disabled={action.isPending}>Share contract summary</Button>
       </form>
+      </>}
       {action.isError && <p role="alert">Could not save the sharing update.</p>}
       {action.isSuccess && <p role="status">Sharing updated.</p>}
     </div>}
+  </section>;
+}
+
+
+function TicketText({ticket}: {ticket: Ticket}) {
+  return <>
+    <p className="break-words font-medium">{ticket.subject} · {ticket.resolved_at ? "Resolved" : "Open"}</p>
+    <p className="whitespace-pre-wrap break-words">{ticket.message}</p>
+    {ticket.reply && <p className="whitespace-pre-wrap break-words">Agency reply · {ticket.reply}</p>}
+  </>;
+}
+
+function ClientTickets({path, rows, refresh}: {path: string; rows: Ticket[]; refresh: () => void}) {
+  const [draft, setDraft] = useState({subject: "", message: "", reference: ""});
+  const action = usePortalWrite(path, refresh, () => setDraft({subject: "", message: "", reference: ""}));
+  return <details className="panel space-y-3">
+    <summary className="cursor-pointer font-semibold">Support requests</summary>
+    {rows.length === 0 && <p>No support requests.</p>}
+    {rows.map((ticket) => <article key={ticket.id} className="rounded-md border border-slate-200 p-3"><TicketText ticket={ticket} /></article>)}
+    <form className="grid gap-2" onSubmit={(event) => {
+      event.preventDefault();
+      const reference = draft.reference || crypto.randomUUID();
+      setDraft({...draft, reference});
+      action.mutate({route: "tickets/", payload: {...draft, reference}});
+    }}>
+      <label className="grid gap-1">Support subject<input className="control" required maxLength={120} value={draft.subject}
+        onChange={(event) => setDraft({...draft, subject: event.target.value, reference: ""})} /></label>
+      <label className="grid gap-1">Support message<textarea className="control" required maxLength={2000} value={draft.message}
+        onChange={(event) => setDraft({...draft, message: event.target.value, reference: ""})} /></label>
+      <Button type="submit" disabled={action.isPending}>Send support request</Button>
+    </form>
+    {action.isError && <p role="alert">Could not send the request. Check your project access and try again.</p>}
+    {action.isSuccess && <p role="status">Support request sent.</p>}
   </details>;
 }

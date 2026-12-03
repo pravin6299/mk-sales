@@ -23,6 +23,7 @@ export type Workspace = {
   modules: string[];
   manages_automation?: boolean;
   manages_journey?: boolean;
+  manages_delivery?: boolean;
   manages_portal?: boolean;
   manages_campaigns?: boolean;
   manages_procurement?: boolean;

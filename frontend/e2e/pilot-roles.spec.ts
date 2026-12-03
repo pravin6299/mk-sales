@@ -21,14 +21,39 @@ test("pilot finance and designer see scoped ledgers and personal work", async ({
     await page.goto("/workspace-app/");
   }
 
+  execFileSync(".venv/bin/python", ["manage.py", "shell", "-c", [
+    "from django.contrib.auth import get_user_model",
+    "from apps.agencies.models import Agency, Membership",
+    "restricted = Agency.objects.create(name='ZZ restricted browser lab')",
+    "Membership.objects.create(agency=restricted, user=get_user_model().objects.get(username='pilot-owner'), role='owner')",
+  ].join("; ")], {cwd: "..", env: {...process.env, DJANGO_DEBUG: "1", DB_ENGINE: "sqlite"}});
   await signIn("pilot-owner");
+  const switcher = page.getByRole("combobox", {name: "Workspace", exact: true});
+  await switcher.selectOption({label: "ZZ restricted browser lab"});
+  await expect(page.getByRole("button", {name: "Sales Pipeline", exact: true})).toHaveCount(0);
+  await page.reload();
+  await expect(switcher.locator("option:checked")).toHaveText("ZZ restricted browser lab");
+  await switcher.selectOption({label: "AgencyFlow Pilot Lab"});
+  await page.getByRole("navigation", {name: "Workspace navigation"}).getByRole("button", {name: "Projects", exact: true}).click();
+  await page.getByLabel("Search projects").fill("Juniper");
+  await page.getByRole("button", {name: "Find records", exact: true}).click();
+  await expect(page.getByRole("row").filter({hasText: "Bluebird"})).toHaveCount(0);
+  await page.getByRole("button", {name: "Juniper Brand Design", exact: true}).click();
+  await expect(page.getByRole("heading", {name: "Juniper Brand Design", exact: true})).toBeVisible();
+  const projectLink = page.url();
+  await page.reload();
+  await expect(page.getByRole("heading", {name: "Juniper Brand Design", exact: true})).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("heading", {name: "Projects", exact: true})).toBeVisible();
+  await page.goForward();
+  await expect(page).toHaveURL(projectLink);
+
   await page.getByLabel("Search workspace").fill("Juniper Studio");
   await page.getByRole("button", {name: "Search", exact: true}).click();
   await page.getByRole("button", {name: "Juniper Studio · Client"}).press("Enter");
   await expect(page.getByRole("heading", {name: "Juniper Studio"})).toBeFocused();
-  const approvals = page.locator("details").filter({has: page.getByText("Client approvals (2)", {exact: true})});
-  await approvals.locator("summary").press("Enter");
-  await expect(approvals.getByText("Creative proof v2 with brand mark", {exact: true})).toBeVisible();
+  await page.getByRole("button", {name: "Work", exact: true}).press("Enter");
+  await expect(page.getByText("Creative proof v2 with brand mark", {exact: true}).last()).toBeVisible();
   if (process.env.AGENCYFLOW_CAPTURE_DIR) {
     await page.screenshot({path: `${process.env.AGENCYFLOW_CAPTURE_DIR}/client-profile-desktop.png`, fullPage: true});
   }
@@ -55,8 +80,8 @@ test("pilot finance and designer see scoped ledgers and personal work", async ({
     }
     await inspect("Client profile");
     for (const [label, heading] of [
-      ["Overview", /overview|dashboard/i], ["Deals and delivery", /deals and delivery/i],
-      ["My tasks", /my work/i], ["Owner dashboard", /owner dashboard/i],
+      ["Dashboard", /overview|dashboard/i], ["Sales Pipeline", /sales pipeline/i],
+      ["Today’s Work", /my work/i], ["Reports", /^reports$/i],
       ["Campaigns and content", /campaign/i], ["Inbox", /inbox/i],
       ["Vendors and procurement", /vendor|procurement/i], ["Customer ledger", /customer ledger/i],
       ["Project profitability", /project profitability/i], ["Integration Center", /integration center/i],
@@ -74,7 +99,7 @@ test("pilot finance and designer see scoped ledgers and personal work", async ({
     }
   }
   await page.getByRole("button", {name: "Customer ledger"}).click();
-  await page.getByLabel("Project", {exact: true}).selectOption({label: "Juniper Studio · Juniper Brand Design"});
+  await page.getByRole("button", {name: "Juniper Brand Design", exact: true}).click();
   await page.getByText(/Payment pilot-payment/).click();
   await page.getByLabel("Refund reference").fill("juniper-pilot-refund");
   await page.getByLabel("Refund amount").fill("40");
@@ -87,13 +112,14 @@ test("pilot finance and designer see scoped ledgers and personal work", async ({
   await page.getByLabel("Refund reason").fill("Duplicate pilot adjustment");
   await page.getByRole("button", {name: "Request sandbox refund"}).click();
   await expect(page.getByText(/Awaiting independent approval.*Duplicate pilot adjustment/)).toBeVisible();
+  await page.getByLabel("Account menu").click();
   await page.getByRole("button", {name: "Sign out"}).click();
   await page.waitForURL("**/login/");
   await expect(page.getByRole("heading", {name: "Sign in", exact: true})).toBeVisible();
 
   await signIn("pilot-finance");
   await page.getByRole("button", {name: "Customer ledger"}).click();
-  await page.getByLabel("Project", {exact: true}).selectOption({label: "Juniper Studio · Juniper Brand Design"});
+  await page.getByRole("button", {name: "Juniper Brand Design", exact: true}).click();
   await page.getByText(/Payment pilot-payment/).click();
   await page.getByRole("listitem").filter({hasText: "Pilot scope reduction"}).getByRole("button", {name: "Approve refund"}).click();
   await expect(page.getByText("INR 975.00 · Collected 935.00 · Outstanding 0.00")).toBeVisible();
@@ -121,12 +147,13 @@ test("pilot finance and designer see scoped ledgers and personal work", async ({
   await page.getByLabel("Project", {exact: true}).selectOption({label: "Maple Studio · Maple Cancellation"});
   await expect(page.getByText(/Cancellation 975\.00/)).toBeVisible();
   await page.getByRole("button", {name: "Project profitability"}).click();
-  await page.getByLabel("Project", {exact: true}).selectOption({label: "Bluebird Print Launch"});
+  await page.getByRole("button", {name: "Bluebird Print Launch", exact: true}).click();
   await expect(page.getByText("Gross profit on invoiced revenue")).toBeVisible();
   await expect(page.getByText("INR 795.00", {exact: true})).toBeVisible();
   if (process.env.AGENCYFLOW_CAPTURE_DIR) {
     await page.screenshot({path: `${process.env.AGENCYFLOW_CAPTURE_DIR}/project-profitability-desktop.png`, fullPage: true});
   }
+  await page.getByLabel("Account menu").click();
   await page.getByRole("button", {name: "Sign out"}).click();
   await page.waitForURL("**/login/");
   await expect(page.getByRole("heading", {name: "Sign in", exact: true})).toBeVisible();
@@ -136,4 +163,37 @@ test("pilot finance and designer see scoped ledgers and personal work", async ({
   await expect(page.getByRole("button", {name: "Customer ledger"})).toHaveCount(0);
   await expect(page.getByText(/Juniper Brand Design/)).toBeVisible();
   await expect(page.getByText(/Meadow Search Campaign/)).toHaveCount(0);
+  await page.getByLabel("Account menu").click();
+  await page.getByRole("button", {name: "Sign out"}).click();
+  await page.waitForURL("**/login/");
+  await signIn("pilot-client");
+  await page.getByText("Support requests", {exact: true}).click();
+  await page.getByLabel("Support subject").fill("Juniper color proof");
+  await page.getByLabel("Support message").fill("Can you confirm the final brand color proof?");
+  await page.getByRole("button", {name: "Send support request"}).click();
+  await expect(page.getByText("Juniper color proof · Open")).toBeVisible();
+  await page.getByLabel("Account menu").click();
+  await page.getByRole("button", {name: "Sign out"}).click();
+  await page.waitForURL("**/login/");
+  await signIn("pilot-owner");
+  await page.getByLabel("Search workspace").fill("Juniper Brand Design");
+  await page.getByRole("button", {name: "Search", exact: true}).click();
+  await page.getByRole("button", {name: "Juniper Brand Design · Project", exact: true}).click();
+  await page.getByRole("button", {name: "Open workflow"}).click();
+  await page.getByRole("button", {name: "Client portal", exact: true}).click();
+  await page.getByRole("button", {name: "Support", exact: true}).click();
+  await page.getByLabel("Reply to Juniper color proof").fill("The approved second version is the final proof.");
+  await page.getByRole("button", {name: "Reply and resolve"}).click();
+  await expect(page.getByText("Juniper color proof · Resolved")).toBeVisible();
+  await page.getByLabel("Account menu").click();
+  await page.getByRole("button", {name: "Sign out"}).click();
+  await page.waitForURL("**/login/");
+  await signIn("pilot-client");
+  await page.getByText("Support requests", {exact: true}).click();
+  await expect(page.getByText("Agency reply · The approved second version is the final proof.")).toBeVisible();
+  if (process.env.AGENCYFLOW_CAPTURE_DIR) {
+    await page.setViewportSize({width: 390, height: 850});
+    await page.screenshot({path: `${process.env.AGENCYFLOW_CAPTURE_DIR}/client-support-mobile.png`, fullPage: true});
+  }
+
 });

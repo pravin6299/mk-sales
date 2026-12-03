@@ -37,6 +37,7 @@ class SessionView(APIView):
                     "modules": sorted(available_modules(item.agency_id)),
                     "manages_automation": item.allows("flowengine.change_definition"),
                     "manages_journey": item.allows("journey.change_deal"),
+                    "manages_delivery": item.allows("journey.change_project"),
                     "views_inbox": item.allows("inbox.view_conversation"),
                     "manages_integrations": item.allows("integrations.change_connection"),
                     "views_reports": item.allows("crm.manage_leads"),

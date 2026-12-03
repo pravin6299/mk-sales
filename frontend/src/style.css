@@ -8,3 +8,64 @@
   .panel { @apply rounded-xl border border-slate-200 bg-white p-5; }
   .control { @apply min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm hover:bg-slate-50; }
 }
+
+@layer components {
+  .app-shell { --rail: 15.75rem; @apply min-h-screen bg-slate-50; }
+  .app-shell-compact { --rail: 4rem; }
+  .sidebar { @apply hidden border-r border-slate-200 bg-white; }
+  .sidebar-open { @apply fixed inset-y-0 left-0 z-30 block w-72 max-w-full overflow-y-auto shadow-lg; }
+  .mobile-sidebar-close { @apply ml-auto rounded p-2 text-slate-700 hover:bg-slate-100; }
+  .brand { @apply flex h-16 items-center gap-2.5 px-4 text-base font-semibold tracking-tight; }
+  .brand-symbol { @apply grid size-8 shrink-0 place-items-center rounded-lg bg-blue-700 text-white; }
+  .sidebar-toggle { @apply ml-auto hidden rounded p-1.5 text-slate-600 hover:bg-slate-100; }
+  .workspace-picker { @apply mx-3 mb-4 grid gap-1.5 text-xs font-medium text-slate-600; }
+  .nav-group { @apply mb-3 px-2; }
+  .nav-group summary { @apply cursor-pointer px-2 py-1.5 text-xs font-semibold text-slate-600; }
+  .nav-item { @apply flex min-h-9 w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium text-slate-700 hover:bg-slate-100; }
+  .nav-item svg { @apply shrink-0; }
+  .nav-item[aria-current="page"] { @apply bg-blue-50 text-blue-800; }
+  .app-body { @apply min-w-0; }
+  .topbar { @apply relative z-20 flex min-h-16 flex-wrap items-center gap-2 border-b border-slate-200 bg-white px-4 py-2 sm:gap-3 sm:px-6; }
+  .account-menu { @apply relative ml-auto; }
+  .account-menu summary { @apply flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-md px-2 text-sm hover:bg-slate-100; }
+  .account-avatar { @apply grid size-8 place-items-center rounded-full bg-blue-100 font-semibold text-blue-900; }
+  .account-popover { @apply absolute right-0 top-full z-30 mt-1 grid min-w-36 gap-2 rounded-md border border-slate-200 bg-white p-3 shadow-sm; }
+  .workspace-content { @apply mx-auto w-full max-w-[90rem] px-4 pb-12 pt-4 sm:px-6 lg:px-8; }
+  .breadcrumb { @apply mb-5 flex flex-wrap items-center gap-2 text-sm text-slate-600; }
+  .breadcrumb button { @apply rounded py-1 text-left hover:underline; }
+  .page-heading { @apply flex flex-wrap items-start justify-between gap-4; }
+  .page-heading h1 { @apply text-3xl font-semibold tracking-tight; }
+  .page-heading p { @apply mt-1 max-w-2xl text-sm text-slate-600; }
+  .directory-panel { @apply overflow-hidden p-0; }
+  .data-table { @apply w-full border-collapse text-left text-sm; }
+  .data-table th { @apply whitespace-nowrap bg-slate-50 font-semibold text-slate-700; }
+  .data-table th, .data-table td { @apply border-t border-slate-200 px-4 py-3; }
+  .data-table tbody tr { @apply hover:bg-blue-50/40; }
+  .record-link { @apply inline-flex items-center gap-2 rounded font-semibold text-blue-800 hover:underline; }
+  .status-pill { @apply inline-block whitespace-nowrap rounded-full bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700; }
+  .record-sections { @apply flex flex-wrap gap-2 border-b border-slate-200 pb-3; }
+  .record-sections button[aria-pressed="true"] { @apply border-blue-300 bg-blue-50 text-blue-900; }
+  .work-form, form.panel { @apply max-w-3xl; }
+  @media (min-width: 1024px) {
+    .app-shell { display: grid; grid-template-columns: var(--rail) minmax(0, 1fr); }
+    .sidebar { @apply sticky top-0 block h-dvh overflow-y-auto overscroll-contain; }
+    .sidebar-toggle { @apply block; }
+    .mobile-sidebar-close { @apply hidden; }
+    .mobile-nav-toggle { display: none !important; }
+    .app-shell-compact .brand > span:not(.brand-symbol), .app-shell-compact .workspace-picker, .app-shell-compact .nav-item > span, .app-shell-compact .nav-group summary { display: none; }
+    .app-shell-compact .brand { @apply flex-col justify-center gap-1 px-0; }
+    .app-shell-compact .sidebar-toggle { @apply m-0 p-0; }
+    .app-shell-compact .nav-item { @apply justify-center; }
+  }
+  @media (max-width: 640px) {
+    .account-label { @apply sr-only; }
+    .topbar .quick-action { @apply hidden; }
+  }
+}
+
+@layer components {
+  .commercial-dialog { @apply fixed inset-0 m-auto max-h-[90dvh] w-[min(92vw,42rem)] overflow-auto rounded-xl border border-slate-200 bg-white p-5 text-slate-900 shadow-xl; }
+  .commercial-dialog::backdrop { background: rgb(15 23 42 / .45); }
+  .data-table tbody th { @apply bg-transparent font-medium; }
+  .data-table th, .data-table td { @apply px-3 py-2.5; }
+}

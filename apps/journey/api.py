@@ -288,7 +288,9 @@ class CustomerLedgerView(APIView):
         if selected:
             project = get_object_or_404(projects, pk=serializers.UUIDField().run_validation(selected))
             latest = project.deliverables.order_by("-version").first()
+            schedule = BillingSchedule.objects.filter(project=project).values("amount", "day", "begins_on", "ends_on", "enabled").first()
             record = {
+                "billing_schedule": schedule,
                 "title": project.title, "client": project.client.company, "deal": project.deal_id,
                 "approved_deliverable": latest.pk if latest and latest.accepted_at else None,
                 "initial_issued": project.invoices.filter(recurring_on__isnull=True).exists(),

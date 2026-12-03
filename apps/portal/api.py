@@ -14,7 +14,7 @@ from apps.journey.ledger import totals as invoice_totals
 from apps.platform_core.models import AuditEntry
 from apps.platform_core.services import available_modules, record_domain_change
 
-from .models import AccessGrant, ClientNotice, Comment, Contract, Decision, Milestone, ProjectShare, Review
+from .models import AccessGrant, ClientNotice, Comment, Contract, Decision, Milestone, ProjectShare, Review, SupportTicket
 from .services import ReviewConflict, client_shares, decide, invite_client, share_review, staff_project, workspace_lock
 
 
@@ -71,6 +71,7 @@ class ClientProject(APIView):
             ] if invoice else [],
             "reviews": [review_data(row) for row in reviews],
             "unread": notices.filter(read_at__isnull=True).count(),
+            "tickets": support_tickets(SupportTicket.objects.filter(share=share, requester=member)),
         })
 
 
@@ -180,6 +181,7 @@ class StaffPortal(APIView):
         project = staff_project(member, project_id)
         share = ProjectShare.objects.filter(project=project).first()
         return Response({
+            "tickets": support_tickets(SupportTicket.objects.filter(share=share, requester__agency_id=workspace_id)) if share else [],
             "published": share.published if share else False,
             "show_quote": share.show_quote if share else False,
             "show_billing": share.show_billing if share else False,
@@ -260,3 +262,45 @@ class StaffPortalItem(APIView):
             return Response(status=404)
         AuditEntry.objects.create(agency_id=workspace_id, actor=member.user, action=f"portal.{command}", subject_id=str(row.pk))
         return Response({"id": row.pk})
+
+
+class SupportTicketInput(serializers.Serializer):
+    reference = serializers.UUIDField()
+    subject = serializers.CharField(max_length=120)
+    message = serializers.CharField(max_length=2000)
+
+
+class SupportReplyInput(serializers.Serializer):
+    reply = serializers.CharField(max_length=2000)
+
+
+def support_tickets(rows):
+    return list(rows.order_by("-created_at", "id").values("id", "subject", "message", "reply", "resolved_at")[:50])
+
+
+class ClientTicket(APIView):
+    def post(self, request, workspace_id, share_id):
+        from .services import submit_ticket
+
+        member = member_for(request, workspace_id)
+        payload = SupportTicketInput(data=request.data)
+        payload.is_valid(raise_exception=True)
+        try:
+            ticket = submit_ticket(member, share_id, **payload.validated_data)
+        except ReviewConflict as error:
+            return Response({"detail": str(error)}, status=409)
+        return Response({"id": ticket.pk})
+
+
+class StaffTicket(APIView):
+    def post(self, request, workspace_id, project_id, ticket_id):
+        from .services import resolve_ticket
+
+        member = member_for(request, workspace_id)
+        payload = SupportReplyInput(data=request.data)
+        payload.is_valid(raise_exception=True)
+        try:
+            ticket = resolve_ticket(member, project_id, ticket_id, **payload.validated_data)
+        except ReviewConflict as error:
+            return Response({"detail": str(error)}, status=409)
+        return Response({"id": ticket.pk})

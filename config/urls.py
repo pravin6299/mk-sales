@@ -20,10 +20,16 @@ from apps.procurement import api as procurement
 from apps.platform_core import api
 from apps.platform_core.reports import EmployeeProfile, OwnerReport
 from apps.platform_core.profiles import BusinessProfile
+from apps.crm.api import ClientEditor, LeadArchive, LeadEditor
+from apps.platform_core.directory import RecordDirectory
 from apps.platform_core.search import WorkspaceSearch
 from apps.platform_core.provisioning import ProductAllocationView
 
 urlpatterns = [
+    path("api/v1/workspaces/<uuid:workspace_id>/lead-editor/<uuid:lead_id>/", LeadEditor.as_view()),
+    path("api/v1/workspaces/<uuid:workspace_id>/lead-editor/<uuid:lead_id>/archive/", LeadArchive.as_view()),
+    path("api/v1/workspaces/<uuid:workspace_id>/client-editor/<uuid:client_id>/", ClientEditor.as_view()),
+    path("api/v1/workspaces/<uuid:workspace_id>/directory/<slug:kind>/", RecordDirectory.as_view()),
     path("api/v1/workspaces/<uuid:workspace_id>/customer-ledger/", journey.CustomerLedgerView.as_view()),
     path("api/v1/workspaces/<uuid:workspace_id>/profiles/<slug:kind>/<str:record_id>/", BusinessProfile.as_view()),
     path("api/v1/workspaces/<uuid:workspace_id>/search/", WorkspaceSearch.as_view()),
@@ -45,6 +51,8 @@ urlpatterns = [
     path("api/v1/workspaces/<uuid:workspace_id>/portal/<uuid:share_id>/reviews/<uuid:review_id>/decision/", portal.ClientDecision.as_view()),
     path("api/v1/workspaces/<uuid:workspace_id>/portal/<uuid:share_id>/reviews/<uuid:review_id>/file/", portal.ClientFile.as_view()),
     path("api/v1/workspaces/<uuid:workspace_id>/portal/<uuid:share_id>/reviews/<uuid:review_id>/comments/", portal.ClientComment.as_view()),
+    path("api/v1/workspaces/<uuid:workspace_id>/portal/<uuid:share_id>/tickets/", portal.ClientTicket.as_view()),
+    path("api/v1/workspaces/<uuid:workspace_id>/portal-admin/<uuid:project_id>/tickets/<uuid:ticket_id>/", portal.StaffTicket.as_view()),
     path("api/v1/workspaces/<uuid:workspace_id>/portal-admin/<uuid:project_id>/", portal.StaffPortal.as_view()),
     path("api/v1/workspaces/<uuid:workspace_id>/portal-admin/<uuid:project_id>/<slug:command>/", portal.StaffPortalCommand.as_view()),
     path("api/v1/workspaces/<uuid:workspace_id>/portal-admin/<uuid:project_id>/<slug:command>/<int:item_id>/", portal.StaffPortalItem.as_view()),

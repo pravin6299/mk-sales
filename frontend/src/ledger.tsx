@@ -13,11 +13,13 @@ type Bill = {id: string; currency: string; number: string; amount: string; balan
   due_on: string | null; credits: {number: string; reason: string; amount: string; cancellation: boolean}[]};
 type Ledger = {
   sandbox: boolean; projects: {id: string; title: string; client__company: string}[];
-  selected: {title: string; client: string; deal: string; approved_deliverable: string | null; initial_issued: boolean; invoices: Bill[]} | null;
+  selected: {billing_schedule: {amount: string; day: number; begins_on: string; ends_on: string | null; enabled: boolean} | null; title: string; client: string; deal: string; approved_deliverable: string | null; initial_issued: boolean; invoices: Bill[]} | null;
 };
 
-export function CustomerLedger({workspace}: {workspace: Workspace}) {
-  const [project, setProject] = useState("");
+export function CustomerLedger({workspace, initial = "", onNavigate}: {workspace: Workspace; initial?: string; onNavigate?: (id: string) => void}) {
+  const [project, updateProject] = useState(initial);
+  const [invoiceFilter, setInvoiceFilter] = useState("all");
+  const setProject = onNavigate ?? updateProject;
   const path = `/workspaces/${workspace.id}/customer-ledger/`;
   const query = useQuery({queryKey: ["agencyflow", workspace.id, "customer-ledger", project],
     queryFn: ({signal}) => read<Ledger>(`${path}?project=${project}`, signal)});
@@ -58,8 +60,33 @@ export function CustomerLedger({workspace}: {workspace: Workspace}) {
           <label>Due date<input name="due_on" type="date" className="control block" /></label>
           <Button type="submit" variant="primary" disabled={action.isPending}>Issue sandbox invoice</Button>
         </form>}
-      {selected.invoices.map((item) => <article key={item.id} className="panel space-y-3">
-        <h3 className="font-semibold">{item.number}</h3>
+      {query.data?.sandbox && selected.initial_issued && workspace.modules.includes("automation") && <details className="panel">
+        <summary className="font-semibold">Recurring sandbox billing</summary>
+        <p className="mt-2">The recurring invoice automation processes enabled schedules.</p>
+        <form key={selected.deal} className="work-form mt-3 grid gap-3 sm:grid-cols-2" onSubmit={(event) => {
+          event.preventDefault();
+          const values = new FormData(event.currentTarget);
+          action.mutate({command: "billing-schedule", body: {deal_id: selected.deal, amount: values.get("amount"),
+            day: values.get("day"), begins_on: values.get("begins_on"), ends_on: values.get("ends_on") || null,
+            enabled: values.has("enabled")}});
+        }}>
+          <label>Recurring amount<input name="amount" required inputMode="decimal" className="control block" defaultValue={selected.billing_schedule?.amount} /></label>
+          <label>Monthly issue day<input name="day" type="number" min={1} max={28} required className="control block" defaultValue={selected.billing_schedule?.day} /></label>
+          <label>Billing begins<input name="begins_on" type="date" required className="control block" defaultValue={selected.billing_schedule?.begins_on} /></label>
+          <label>Billing ends<input name="ends_on" type="date" className="control block" defaultValue={selected.billing_schedule?.ends_on ?? ""} /></label>
+          <label><input name="enabled" type="checkbox" defaultChecked={selected.billing_schedule?.enabled ?? true} /> Enable schedule</label>
+          <Button type="submit" disabled={action.isPending}>Save billing schedule</Button>
+        </form>
+      </details>}
+      {selected.invoices.length > 0 && <label className="flex flex-wrap items-center gap-2">Invoice status
+        <select aria-label="Invoice status" className="control" value={invoiceFilter} onChange={(event) => setInvoiceFilter(event.target.value)}>
+          <option value="all">All invoices</option><option value="open">Outstanding</option><option value="settled">Settled or cancelled</option>
+        </select>
+      </label>}
+      {selected.invoices.filter((item) => invoiceFilter === "all" || (invoiceFilter === "open") === (Number(item.balance) > 0)).map((item) => <article key={item.id} className="panel space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">{item.number}</h3>
+          <span className="status-pill">{item.credits.some((credit) => credit.cancellation) ? "Cancelled" : Number(item.balance) === 0 ? "Settled" : Number(item.paid) > 0 ? "Partially paid" : "Outstanding"}</span>
+        </div>
         <p>{item.currency} {item.amount} · Collected {item.paid} · Outstanding {item.balance}</p>
         {item.due_on && <p>Due {item.due_on}</p>}
         {Number(item.refunded) > 0 && <p>Refunded {item.refunded} · Collections above are net of refunds.</p>}

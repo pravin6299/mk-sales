@@ -1,6 +1,6 @@
 # AgencyFlow CRM build status
 
-Updated 3 December 2026 · Final pilot refinement and local verification
+Updated 3 December 2026 · Owner UAT handoff and local verification
 
 ## Specification delivered
 
@@ -272,9 +272,9 @@ The following classifications use the complete criteria in [acceptance criteria]
 | G04 | Passed | Transactional PostgreSQL tests, unique references, concurrent financial reservation, durable outbox and prior Redis recovery. Hosted failure modes remain under G17. |
 | G05 | Partially passed | Local OIDC, private-object policy and restore evidence exist. Hosted TLS, monitoring, scanning policy and recovery targets remain open. |
 | G06 | Partially passed | Inquiry through payment and delivery browser flows pass locally. Broader configurable alert preferences and all workflow states still need coverage. |
-| G07 | Partially passed | Six summary profiles, keyboard focus, reflow and representative browser screens. Screen-reader and full state-by-state coverage remain open. |
+| G07 | Partially passed | Six summary profiles, keyboard focus, reflow and representative browser screens. Profile sections now paginate. Screen-reader and full state-by-state coverage remain open. |
 | G08 | Partially passed | Sandbox invoice pricing, payment, independent refund and credit reconciliation implemented. Statutory numbering, tax validation, legal PDFs and unapplied receipt reconciliation remain open. |
-| G09 | Partially passed | Calendar, private previews and signed approval/revision are implemented. Portal ticketing and live publishing remain open. |
+| G09 | Partially passed | Calendar, private previews and signed approval/revision are implemented. The owner UAT pass adds portal ticket submission and agency resolution. Live publishing approval stays open. |
 | G10 | Passed | Multi-line sandbox quotes, amendments, partial receipts, independent discrepancy review, bill matches and partial payments verified. |
 | G11 | Partially passed | Lifetime costing and net collections reflect refunds. Broader accounting import, exports and costing controls remain open. |
 | G12 | Partially passed | Mock integrations and normalized signed inquiry intake run locally. Actual provider transport, reconnect and production consent assurance remain open. |
@@ -289,8 +289,8 @@ The following classifications use the complete criteria in [acceptance criteria]
 | Module | Local status | Remaining work |
 | --- | --- | --- |
 | Workspace and identity | Role-scoped session and provisioning, effective entitlement checks and local OIDC browser evidence | Production issuer, invitations and account-operation coverage |
-| Sales and connected profiles | Search opens six record profiles. Existing lead quotation and conversion remain connected to delivery. | More complete relationships, history pagination and profile entry points |
-| Delivery and client portal | Assigned work, milestones, exact-version client decisions, scanned previews and billing totals | Portal tickets, richer collaboration and broader lifecycle coverage |
+| Sales and connected profiles | Search opens six record profiles. Existing lead quotation and conversion remain connected to delivery. | More complete relationships and additional profile entry points |
+| Delivery and client portal | Assigned work, milestones, exact-version client decisions, scanned previews, billing and private support requests | Richer collaboration and broader lifecycle coverage |
 | Campaigns and creative | Calendar and asset relationships, scoped plan and approvals | Live publishing and optional outdoor inventory |
 | Procurement | Multi-line sandbox PO, receipt discrepancies, independent review, bill matching and partial payment | Production vendor settlement and accounting export |
 | Finance and costing | Immutable sandbox invoices, credits, receipt-linked refunds, independent decisions, net cash and profitability | Statutory GST, fiscal documents, unapplied receipts and production reconciliation |
@@ -350,7 +350,7 @@ The [PostgreSQL benchmark](tests/fixtures/profile_performance.py) used 2,000 syn
 
 ### Remaining pilot limitations
 
-Profiles include real related records through existing domain relations. Some older domains lack record links for vendor correspondence, multiple contacts, project-specific finance adjustments and complete historical pagination. Profile listing coverage is bounded to the available record types and section limits. Pending refund requests reserve balances until independent approval or rejection. Rejection releases the reservation and preserves its review history. A requester withdrawal action remains open. Sales and portal ticketing, provider-specific callbacks, live integrations, statutory GST release and hosted scale checks still require the relevant implementation or approval recorded in the gate table.
+Profiles include real related records through existing domain relations. Some older domains lack record links for vendor correspondence, multiple contacts and project-specific finance adjustments. Profile sections paginate, while historical event coverage follows the connected records already present in the data model. Profile sections return up to 20 authorized records per request. Pending refund requests reserve balances until independent approval or rejection. Rejection releases the reservation and preserves its review history. A requester withdrawal action remains open. Sales ticketing beyond the client portal, provider-specific callbacks, live integrations, statutory GST release and hosted scale checks still require the relevant implementation or approval recorded in the gate table.
 
 ### External release blockers
 
@@ -359,3 +359,37 @@ Production identity and provider callback verification require approved issuer a
 ### Browser execution results
 
 The eight-scenario suite passed on Chromium and Firefox with independent refund approval and rejection in the pilot flow. WebKit passed all eight on the preceding refinement build. The later full WebKit invocation stalled during the test's sign-out/sign-in navigation. After removing the duplicate login navigation, the complete Finance and Designer scenario passed separately on Chromium and WebKit. Both targeted runs covered the rejected-credit label and recorded Bluebird's final INR 575.00 payment. The final customer receivable was zero and project gross profit stayed INR 795.00.
+
+## Owner UAT handoff
+
+The [owner testing guide](docs/OWNER_UAT.md) contains the local address, seven role accounts, launcher commands and ten numbered owner scenarios. The application runs with Vite, Django, isolated PostgreSQL, Redis 7, the Celery worker and Beat. Business records in the running fixture were left at their seeded state. The live browser smoke signed in as each of the seven roles and verified the client's finance API denial. Ten [running-application captures](docs/OWNER_UAT.md#screens-from-the-running-sandbox) are linked in the guide.
+
+- Profile sections now provide independent 20-record pages. The test verifies nonoverlapping pages and direct-ID restrictions. The client support request feature covers submission replay, private visibility even on a shared project, staff reply and resolution, and denial after grant revocation. The [client support illustration](docs/pilot-screenshots/client-support-mobile.png) comes from the isolated browser acceptance run.
+- PostgreSQL passed 55 tests and 20 subtests with no migration drift. SQLite passed 50 tests and 20 subtests with five PostgreSQL-specific skips. The portal migration applied to the new live UAT database.
+- Native queue and scheduled action processing are available. Redis 6 on this host failed to run the worker. The launcher now requires Redis 7 or later, and the ongoing application uses Redis 7.4.2. The launch leaves private uploads quarantined unless an operator supplies a configured local scanner.
+- Release 3 remains outside this milestone. Owner sign-off, remaining local refinements in the gate audit, and external release conditions remain separate from the automated test results.
+
+Latest owner-pass results also include eight Playwright scenarios each on Chromium, Firefox and WebKit, a successful TypeScript/Vite build, one Vitest test, and zero axe violations across 12 sampled Chromium screens. Browser tests reached the new client ticket, staff reply and requester confirmation on every engine. The matrix used its own disposable data and did not settle balances in the running owner fixture.
+
+## Frontend product restructuring
+
+The [frontend refinement audit](docs/FRONTEND_REFINEMENT.md) maps the role-filtered navigation to existing modules, permissions, read routes and write workflows. The redesigned sandbox is running on loopback port 5174 with the previous demo database. All seven previously established demo seats still authenticate.
+
+The restructure adds linked browser-history routes, a collapsible shell, a unified role entry point, real owner attention and financial summaries, and separately paged sales and delivery directories. The client-sharing workspace separates access, approvals, milestones/contracts and support. Recurring schedules are managed from the sandbox customer ledger, and the native automation editor remains available. The owner guide now documents the new entry points.
+
+No production deployment, live financial transaction or external message was used. The [before-and-after screenshots](docs/FRONTEND_REFINEMENT.md#before-and-after) document the changes. Remaining gaps and owner sign-off are recorded in the refinement audit.
+
+PostgreSQL passed 56 tests and 20 subtests without schema drift. SQLite passed 51 tests and 20 subtests with five PostgreSQL-specific skips. The frontend build and Vitest passed. Chromium, Firefox and WebKit each passed eight browser scenarios. The final live axe scan found zero violations across 18 sampled pages, and mobile keyboard focus returned to Menu after Escape. The running sandbox was reloaded from its existing database and all seven demo accounts were verified again.
+
+## Commercial CRM usability and live owner path
+
+The [commercial UX handoff](docs/FRONTEND_REFINEMENT.md#commercial-usability-pass) documents the directories, profiles, financial controls, template-first automation and separate Operations Lab. The six original pilot scenarios remain in their original workspace. Both workspaces are sandbox-only on local port 5174.
+
+- The operational directories expose business-specific columns and profile links. The app can edit inquiry contact, assignee, requirements, follow-up and notes through a scoped dialog. Archive confirmation applies to leads without deals. It leaves historical deals intact. Client contact edits and exact quotation-version views are available without rewriting financial records.
+- The owner dashboard separates the reporting period, current balances and lifetime reviewed project margin. Activity uses actual audit rows. The Operations Lab adds active work and an expired execution from the native engine under a simulated fixture clock.
+- All seven roles authenticated in the Operations Lab. A fresh owner-operated acceptance case used only visible controls in the running application. The owner edited and assigned the inquiry, saved and opened two quote versions, converted the current quote, assigned and completed a task, recorded proof approval, issued the invoice, and posted two payments. INR 1,200.00 was collected, with INR 0.00 outstanding. A separate INR 200.00 sandbox expense and cost review showed INR 1,000.00 gross profit and 83.33% margin. [Invoice evidence](docs/commercial-ux/fresh-settled-invoice.png) and [profitability evidence](docs/commercial-ux/fresh-profitability.png).
+- PostgreSQL passed 57 tests and 20 subtests without migration drift. The frontend type check, production build and Vitest passed. The scope and role tests reject foreign assignment and contact edits. No production deployment, live connector or real payment was used.
+
+The final source passed 52 SQLite tests and 20 subtests with five PostgreSQL-specific skips, plus TypeScript/Vite and Vitest. Chromium and WebKit each passed all eight browser scenarios. Chromium axe scans reported zero violations across 12 sampled screens. Three additional live checks covered the filtered pipeline, inquiry editor and automation setup dialog. Keyboard checks opened a record, preserved the pipeline filter on reload, and returned focus after Escape.
+
+Firefox passed seven scenarios in the matrix. Its inquiry form was cleared during a Vite hot reload. The same end-to-end case passed on an isolated Firefox rerun with stable assets. The owner sandbox returned HTTP 200 after verification.

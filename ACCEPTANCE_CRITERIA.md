@@ -43,3 +43,7 @@ Rehearse G04/G10 with PostgreSQL concurrency, discrepancy separation of duties, 
 ### Final pilot evidence additions
 
 G02/G07 exercise all six profile read paths, direct-ID denials, keyboard opening and reflow. G04/G08 prove original-payment reservation, independent refund approval, stable reference replay, matching credit and retained originals. G12 covers signed normalized sandbox intake with provider binding and replay. G15 verifies distinct signed product audiences, secrets and allocation IDs. Hosted multi-product deployment isolation and statutory output retain their original acceptance conditions.
+
+### Owner acceptance handoff
+
+Run the [owner test cases](docs/OWNER_UAT.md) against the launched sandbox. Verify that profile pagination returns distinct records, including for a client linked to several projects or a project with a long task list. In G09 submit a private support request, reply as authorized staff, then verify the reply from the original account and deny a second client on the same project. Record release decisions in [build status](BUILD_STATUS.md).

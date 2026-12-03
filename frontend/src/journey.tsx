@@ -31,7 +31,10 @@ function Field({ name, label, type = "text", maxLength = 120 }: {
     maxLength={maxLength} inputMode={name === "amount" ? "decimal" : undefined} required /></label>;
 }
 
-export function BusinessJourney({workspace, initial = "", quick = false}: {workspace: Workspace; initial?: string; quick?: boolean}) {
+export function BusinessJourney({workspace, initial = "", quick = false, focus, onDeal, lead, onLead}: {
+  workspace: Workspace; initial?: string; quick?: boolean; focus?: string; lead?: string; onDeal?: (id: string) => void; onLead?: (id: string) => void;
+}) {
+  const [area, setArea] = useState(focus === "creative" ? "Creative" : "Tasks");
   const [selected, setSelected] = useState(initial);
   const [message, setMessage] = useState("");
   const path = `/workspaces/${workspace.id}/journey/`;
@@ -50,8 +53,15 @@ export function BusinessJourney({workspace, initial = "", quick = false}: {works
       mutate<Identified>(`${path}${command}/`, body),
     onSuccess: (result, values) => {
       setMessage("Saved.");
-      if (values.command === "open") setSelected(result.id);
-      else void query.refetch();
+      if (values.command === "capture" && onLead) {
+        onLead(result.id);
+      } else if (values.command === "open") {
+        if (onDeal) onDeal(result.id); else setSelected(result.id);
+      } else {
+        if (values.command === "complete" && project?.tasks.filter((task) => !task.completed_at).length === 1) setArea("Creative");
+        if (values.command === "invoice") setArea("Billing");
+        void query.refetch();
+      }
     },
     onError: () => setMessage("Could not save. Check the required values and the current stage."),
   });
@@ -92,16 +102,15 @@ export function BusinessJourney({workspace, initial = "", quick = false}: {works
     </div>;
   }
   return <section className="space-y-4">
-    <h1 className="text-3xl font-semibold tracking-tight">Deals and delivery</h1>
+    <header className="page-heading">
+      <div><h1>{deal?.title ?? (quick ? "Capture inquiry" : "Open a deal")}</h1>
+      <p>{deal ? `Lead · ${deal.lead}` : "Record the inquiry or choose a lead with a scheduled follow-up."}</p></div>
+    </header>
     {message && <p role="status">{message}</p>}
-    {query.isPending && <p role="status">Loading deals…</p>}
-    {query.isError && <Button onClick={() => void query.refetch()}>Reload deals</Button>}
+    {query.isPending && <p role="status">Loading record…</p>}
+    {query.isError && <div role="alert">This record is unavailable. <Button onClick={() => void query.refetch()}>Retry</Button></div>}
     {data && <>
-      <label className="grid gap-1">Deal or client<select className="control" value={selected} onChange={(event) => setSelected(event.target.value)}>
-        <option value="">Open a new deal</option>
-        {data.deals.map((item) => <option key={item.id} value={item.id}>{item.client ? `${item.client} · ${item.title}` : item.title}</option>)}
-      </select></label>
-      {!deal && <details className="panel" open={quick || undefined}>
+      {!deal && <details className="panel work-form" open={quick || undefined}>
         <summary>Capture an inquiry</summary>
         <form className="mt-3 grid gap-3" onSubmit={submit("capture")}>
           <Field name="name" label="Inquiry name" />
@@ -110,10 +119,10 @@ export function BusinessJourney({workspace, initial = "", quick = false}: {works
           <Button type="submit" disabled={mutation.isPending}>Capture lead</Button>
         </form>
       </details>}
-      {!deal && data.unscheduled.length > 0 && <details className="panel">
+      {!deal && data.unscheduled.length > 0 && <details className="panel" open={lead && data.unscheduled.some((row) => row.id === lead) ? true : undefined}>
         <summary>Schedule an existing lead</summary>
         <form className="mt-3 grid gap-3" onSubmit={submit("follow-up")}>
-          <label className="grid gap-1">Unscheduled lead<select className="control" name="lead_id" required>
+          <label className="grid gap-1">Unscheduled lead<select className="control" name="lead_id" required defaultValue={lead}>
             {data.unscheduled.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
           </select></label>
           <Field name="follow_up" label="Follow-up date" type="date" />
@@ -121,14 +130,15 @@ export function BusinessJourney({workspace, initial = "", quick = false}: {works
         </form>
       </details>}
       {!deal && (data.leads.length ? <form className="panel grid gap-3" onSubmit={submit("open")}>
-        <label className="grid gap-1">Lead<select className="control" name="lead_id" required>
+        <label className="grid gap-1">Lead<select className="control" name="lead_id" required defaultValue={lead}>
           {data.leads.map((item) => <option key={item.id} value={item.id}>{item.name} · Follow-up {item.follow_up}</option>)}
         </select></label>
         <Field name="title" label="Deal name" />
         <Button type="submit" variant="primary" disabled={mutation.isPending}>Open deal</Button>
       </form> : <p>Schedule a follow-up on a lead to open a deal.</p>)}
       {deal && <div className="panel space-y-2">
-        <h2 className="text-xl font-semibold">{deal.title}</h2><p>Lead · {deal.lead}</p>
+        <span className="status-pill">{project ? "In delivery" : quote ? "Quotation saved" : "Open deal"}</span>
+        <p>{project ? "Use the delivery sections below to continue work." : quote ? "Confirm acceptance before converting to a project." : "Save a quotation to move this deal forward."}</p>
         {quote && <p>Quotation v{quote.version} · {quote.description} · {quote.currency} {quote.amount} · Valid through {quote.expires_on}</p>}
         {project && <>
           <p>Client · {project.client} | Project · {project.title}</p>
@@ -153,7 +163,12 @@ export function BusinessJourney({workspace, initial = "", quick = false}: {works
           <Button type="submit" variant="primary" disabled={mutation.isPending}>Create client and project</Button>
         </form>}
       </>}
-      {project && <section className="panel space-y-3">
+      {project && <nav className="record-sections" aria-label="Project work sections">
+        {["Tasks", "Creative", ...(workspace.manages_portal && workspace.modules.includes("portal") ? ["Client portal"] : []),
+          ...(data.sandbox_ledger ? ["Billing"] : [])].map((name) =>
+          <Button aria-pressed={area === name} key={name} onClick={() => setArea(name)}>{name}</Button>)}
+      </nav>}
+      {project && area === "Tasks" && <section className="panel space-y-3">
         <h2 className="font-semibold">Project tasks</h2>
         {project.tasks.map((task) => <div key={task.id} className="flex flex-wrap items-center justify-between gap-2">
           <span>{task.title} · {task.completed_at ? "Complete" : "Assigned"}</span>
@@ -179,12 +194,12 @@ export function BusinessJourney({workspace, initial = "", quick = false}: {works
           <Button type="submit" disabled={mutation.isPending}>Assign task</Button>
         </form>}
       </section>}
-      {project && project.tasks.length > 0 && project.tasks.every((task) => task.completed_at) && !invoice &&
+      {area === "Creative" && project && project.tasks.length > 0 && project.tasks.every((task) => task.completed_at) && !invoice &&
         <form className="panel grid gap-3" onSubmit={submit("submit")}>
           <Field name="description" label="Deliverable description" maxLength={240} />
           <Button type="submit" disabled={mutation.isPending}>Submit deliverable version</Button>
         </form>}
-      {deliverable && <section className="panel space-y-3">
+      {area === "Creative" && deliverable && <section className="panel space-y-3">
         <h2 className="font-semibold">Deliverable v{deliverable.version}</h2>
         <p>{deliverable.description} · {deliverable.accepted ? "Approved" : "Awaiting approval"}</p>
         {!deliverable.accepted && !deliverable.shared && <form className="grid gap-3" onSubmit={submit("approve", { deliverable_id: deliverable.id })}>
@@ -204,20 +219,8 @@ export function BusinessJourney({workspace, initial = "", quick = false}: {works
             <Button type="submit" disabled={mutation.isPending}>Issue sandbox invoice</Button>
           </form>}
       </section>}
-      {project && workspace.manages_portal && workspace.modules.includes("portal") && <StaffPortal workspace={workspace} projectId={project.id} />}
-      {invoice && workspace.modules.includes("automation") && <details className="panel">
-        <summary>Recurring sandbox billing</summary>
-        <p className="my-2">Enable the scheduled sandbox invoice template in Automation Center to run this schedule.</p>
-        <form className="grid gap-2 sm:grid-cols-2" onSubmit={submit("billing-schedule")}>
-          <label>Recurring amount<input name="amount" required inputMode="decimal" className="control block" defaultValue={project?.billing_schedule?.amount} /></label>
-          <label>Monthly issue day (1–28)<input type="number" name="day" required min={1} max={28} className="control block" defaultValue={project?.billing_schedule?.day} /></label>
-          <label>Billing begins<input name="begins_on" required type="date" className="control block" defaultValue={project?.billing_schedule?.begins_on} /></label>
-          <label>Billing ends<input name="ends_on" type="date" className="control block" defaultValue={project?.billing_schedule?.ends_on || ""} /></label>
-          <label><input type="checkbox" name="enabled" defaultChecked={project?.billing_schedule?.enabled ?? true} /> Enable monthly schedule</label>
-          <Button type="submit" disabled={mutation.isPending}>Save billing schedule</Button>
-        </form>
-      </details>}
-      {project?.monthly_invoices.map((row) => <section key={row.id} className="panel space-y-2">
+      {area === "Client portal" && project && workspace.manages_portal && workspace.modules.includes("portal") && <StaffPortal workspace={workspace} projectId={project.id} />}
+      {area === "Billing" && project?.monthly_invoices.map((row) => <section key={row.id} className="panel space-y-2">
         <h2 className="font-semibold">Monthly sandbox invoice {row.number}</h2>
         <p>{row.recurring_on} · {row.currency} {row.amount} · Balance {row.currency} {row.balance}</p>
         {credits(row)}
@@ -226,7 +229,8 @@ export function BusinessJourney({workspace, initial = "", quick = false}: {works
           <Button type="submit" disabled={mutation.isPending}>Record monthly sandbox payment</Button>
         </form>}
       </section>)}
-      {invoice && <section className="panel space-y-3">
+      {area === "Billing" && !invoice && <p>Approve a deliverable in Creative before issuing the first invoice.</p>}
+      {area === "Billing" && invoice && <section className="panel space-y-3">
         <h2 className="font-semibold">Sandbox invoice {invoice.number}</h2>
         <p>{invoice.currency} {invoice.amount} · Balance {invoice.currency} {invoice.balance}</p>
         {invoice.due_on && <p>Due {invoice.due_on}</p>}

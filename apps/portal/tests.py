@@ -114,3 +114,37 @@ class PortalTests(TestCase):
         self.assertEqual(response.status_code, 409)
         Deliverable.objects.create(project=self.project, description="Revision", version=2)
         self.assertEqual(client.post(path, {"choice": "approved"}, format="json", **token).status_code, 409)
+
+    def test_ticket_reply_replay_and_client_privacy(self):
+        from uuid import uuid4
+
+        from .models import AccessGrant, SupportTicket
+
+        share = ProjectShare.objects.create(project=self.project, published=True)
+        member = Membership.objects.create(agency=self.agency, role="client", user=self.client_user)
+        AccessGrant.objects.create(share=share, member=member)
+        AccessGrant.objects.create(share=share, member=Membership.objects.get(user=self.peer_user))
+        client = APIClient()
+        client.force_login(self.client_user)
+        route = f"{self.root}portal/{share.pk}/"
+        payload = {"reference": str(uuid4()), "subject": "Proof question", "message": "Can you confirm the bleed?"}
+        created = client.post(route + "tickets/", payload, format="json")
+        self.assertEqual(created.status_code, 200, created.content)
+        self.assertEqual(client.post(route + "tickets/", payload, format="json").json(), created.json())
+        self.assertEqual(client.post(route + "tickets/", {**payload, "message": "Edited"}, format="json").status_code, 409)
+        ticket_id = created.json()["id"]
+        client.force_login(self.peer_user)
+        self.assertEqual(client.get(route).json()["tickets"], [])
+        reply = self.admin + f"tickets/{ticket_id}/"
+        answer = {"reply": "The proof uses a three millimeter bleed."}
+        self.assertEqual(client.post(reply, answer, format="json").status_code, 403)
+        self.assertEqual(self.staff.post(reply, answer, format="json").status_code, 200)
+        self.assertEqual(self.staff.post(reply, answer, format="json").status_code, 200)
+        self.assertEqual(self.staff.post(reply, {"reply": "Different"}, format="json").status_code, 409)
+        client.force_login(self.client_user)
+        self.assertEqual(client.get(route).json()["tickets"][0]["reply"], answer["reply"])
+        AccessGrant.objects.filter(share=share, member=member).update(active=False)
+        self.assertEqual(client.get(route).status_code, 404)
+        self.assertEqual(client.post(route + "tickets/", payload, format="json").status_code, 404)
+        self.assertEqual(SupportTicket.objects.count(), 1)
+        self.assertEqual(OutboxEvent.objects.filter(subject_id=ticket_id).count(), 2)
