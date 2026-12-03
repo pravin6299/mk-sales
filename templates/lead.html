@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{{ lead.name }} · AgencyFlow{% endblock %}
+{% block body %}
+<a class="breadcrumb" href="{% url 'leads' %}">← Leads</a>
+<header class="page-header">
+  <div><h1>{{ lead.name }}</h1><p><span class="badge {{ lead.status }}">{{ lead.get_status_display }}</span></p></div>
+  {% if can_edit %}<a class="button" href="{% url 'lead_edit' lead.pk %}">Edit lead</a>{% endif %}
+</header>
+<section class="card panel">
+  <h2>Lead details</h2>
+  <dl>
+    <div><dt>Phone</dt><dd>{{ lead.phone }}</dd></div>
+    <div><dt>Email</dt><dd>{{ lead.email|default:"—" }}</dd></div>
+    <div><dt>Source</dt><dd>{{ lead.get_source_display }}</dd></div>
+    <div><dt>Service</dt><dd>{{ lead.interested_service|default:"—" }}</dd></div>
+    <div><dt>Assignee</dt><dd>{{ lead.assignee.user.username|default:"Unassigned" }}</dd></div>
+    <div><dt>Follow-up</dt><dd>{{ lead.follow_up|date:"j M Y"|default:"—" }}</dd></div>
+    <div><dt>Created</dt><dd>{{ lead.created_at|date:"j M Y, H:i" }}</dd></div>
+  </dl>
+  {% if lead.notes %}<h2>Notes</h2><p class="notes">{{ lead.notes }}</p>{% endif %}
+</section>
+{% if can_archive %}
+<details class="archive">
+  <summary>Archive lead</summary>
+  <p>The lead will be removed from active views.</p>
+  <form method="post" action="{% url 'lead_archive' lead.pk %}">{% csrf_token %}<button class="button danger" type="submit">Confirm archive</button></form>
+</details>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Overview · AgencyFlow{% endblock %}
+{% block body %}
+<header class="page-header">
+  <div><h1>Workspace overview</h1><p>{{ request.membership.agency.name }}</p></div>
+  <time class="date-pill" datetime="{{ today|date:'Y-m-d' }}">{{ today|date:"j M Y" }}</time>
+</header>
+{% if can_view_leads %}
+<section class="metrics" aria-label="Lead metrics">
+  <article class="card"><span>Total leads</span><strong>{{ metrics.total }}</strong></article>
+  <article class="card"><span>New leads</span><strong>{{ metrics.new }}</strong></article>
+  <article class="card"><span>Qualified leads</span><strong>{{ metrics.qualified }}</strong></article>
+  <article class="card"><span>Follow-ups due</span><strong>{{ metrics.followups }}</strong></article>
+</section>
+<div class="dashboard-grid">
+  <section class="card panel">
+    <h2>Leads by status</h2>
+    {% for label, count in status_counts %}
+      <div class="chart-row">
+        <span>{{ label }}</span>
+        {% if metrics.total %}<meter min="0" max="{{ metrics.total }}" value="{{ count }}" aria-label="{{ label }}">{{ count }}</meter>{% else %}<span class="empty-bar"></span>{% endif %}
+        <strong>{{ count }}</strong>
+      </div>
+    {% endfor %}
+  </section>
+  <section class="card panel">
+    <h2>Upcoming follow-ups</h2>
+    <ul class="feed">
+      {% for lead in followups %}
+        <li><a href="{% url 'lead_detail' lead.pk %}">{{ lead.name }}</a><span>{{ lead.follow_up|date:"j M" }}{% if lead.follow_up < today %} · Overdue{% endif %}</span></li>
+      {% empty %}<li class="muted">No follow-ups scheduled.</li>{% endfor %}
+    </ul>
+  </section>
+</div>
+<section class="card table-card">
+  <header class="section-header"><h2>Recent leads</h2><a href="{% url 'leads' %}">View all leads</a></header>
+  {% include "lead_table.html" with leads=recent %}
+</section>
+{% else %}
+<section class="card panel"><p>Your workspace role has access to this overview.</p></section>
+{% endif %}
+{% endblock %}

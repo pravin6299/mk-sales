@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Leads · AgencyFlow{% endblock %}
+{% block body %}
+<header class="page-header"><div><h1>Leads</h1><p>{{ page.paginator.count }} matching lead{{ page.paginator.count|pluralize }}</p></div></header>
+<section class="card table-card" aria-label="Search results">
+  <form class="filters">
+    <div><label for="lead-search">Search leads</label><input id="lead-search" name="q" type="search" value="{{ query }}" placeholder="Name, phone or email"></div>
+    <div><label for="lead-status">Status</label><select id="lead-status" name="status"><option value="">All statuses</option>{% for value, label in statuses %}<option value="{{ value }}"{% if status == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <button class="button" type="submit">Apply filters</button>
+  </form>
+  {% include "lead_table.html" with leads=page %}
+  {% include "pagination.html" %}
+</section>
+{% endblock %}

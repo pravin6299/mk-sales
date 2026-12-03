@@ -1,0 +1,331 @@
+# AgencyFlow CRM — Premium UI/UX Design Implementation Specification
+
+## Design Direction
+
+Build AgencyFlow CRM using the following final design decisions:
+
+- Visual style: Premium Minimal
+- Navigation: Left Sidebar
+- Dashboard: Balanced
+- Theme: Light
+- Product type: Multi-tenant SaaS CRM for service agencies
+- Primary objective: Make the product extremely easy to understand and use, even for non-technical agency owners and employees.
+
+## 1. Design Principles
+
+1. Keep every screen clean, uncluttered and professional.
+2. Give each page one obvious primary action.
+3. Prefer progressive disclosure: show essential information first and advanced settings only when required.
+4. Minimize clicks and repetitive data entry.
+5. Use consistent buttons, forms, tables, badges and navigation.
+6. Every important action must have clear feedback.
+7. Include loading, empty, error, success and permission-denied states.
+8. Never use dummy data in production views.
+9. Build desktop-first but fully responsive layouts.
+10. Accessibility: keyboard navigation, labels, sufficient contrast, visible focus states and readable font sizes.
+
+## 2. Design Tokens
+
+Colors:
+- Primary: #2563EB
+- Primary hover: #1D4ED8
+- Background: #F8FAFC
+- Surface: #FFFFFF
+- Main text: #0F172A
+- Secondary text: #64748B
+- Border: #E2E8F0
+- Success: #16A34A
+- Warning: #D97706
+- Danger: #DC2626
+- Info: #0284C7
+
+Typography:
+- Font family: Inter
+- Page heading: 24–28px
+- Section heading: 18–20px
+- Body: 14–16px
+- Supporting text: 12–13px
+
+Spacing:
+- Use a consistent 4px spacing scale.
+- Main content padding: 24px desktop, 16px tablet, 12–16px mobile.
+- Card radius: 12px.
+- Modal radius: 16px.
+- Input height: approximately 42px.
+- Default button height: approximately 40px.
+
+Use Lucide icons consistently.
+
+## 3. Main Application Shell
+
+Create:
+- Collapsible left sidebar.
+- Top header.
+- Agency/workspace switcher.
+- Global search.
+- Notification bell with unread count.
+- User profile menu.
+- Quick Add action.
+- Breadcrumbs for deeper pages.
+- Main content area.
+
+Sidebar sections:
+- Dashboard
+- Leads
+- Clients
+- Sales
+- Services
+- Projects
+- Tasks
+- Approvals
+- Team
+- Finance
+- Client Portal
+- Automations
+- Reports
+- Settings
+
+Use role-based navigation. Hide unauthorized modules and actions.
+
+## 4. Dashboard
+
+Create a balanced dashboard containing:
+
+- Welcome message and agency name.
+- Date range filter.
+- Total Leads.
+- New Leads.
+- Active Clients.
+- Active Projects.
+- Pending Tasks.
+- Revenue and payment summary.
+- Lead conversion chart.
+- Revenue chart.
+- Project status chart.
+- Recent activities.
+- Today's priorities.
+- Pending approvals.
+- Upcoming follow-ups.
+- Overdue invoices.
+
+Allow dashboard widgets to respect user permissions. Employees should see their assigned work, while owners and managers can see agency-level data according to their permissions.
+
+## 5. Leads Module
+
+Build:
+- Leads list.
+- Search and filters.
+- Add Lead.
+- Lead detail page.
+- Lead activity timeline.
+- Follow-up scheduling.
+- Assignment.
+- Status updates.
+- Notes and attachments.
+- Conversion to Client/Deal.
+
+Lead list columns:
+- Lead name
+- Contact details
+- Source
+- Interested service
+- Assigned employee
+- Status
+- Next follow-up
+- Created date
+- Actions
+
+Add Lead form:
+- Name
+- Phone
+- Email
+- Lead source
+- Interested service
+- Assigned employee
+- Status
+- Notes
+
+Make secondary fields optional or expandable. Support duplicate detection and clear validation.
+
+## 6. Clients and Sales
+
+Clients:
+- Client list
+- Client profile
+- Contacts
+- Service history
+- Projects
+- Invoices
+- Communication/activity timeline
+
+Sales:
+- Deals pipeline with Kanban and list views.
+- Deal details.
+- Proposals.
+- Quotations.
+- Contracts.
+- Deal value and expected closing date.
+
+## 7. Projects and Tasks
+
+Projects:
+- Project cards/list.
+- Project detail.
+- Overview.
+- Tasks.
+- Milestones.
+- Team.
+- Files.
+- Activity.
+- Time tracking.
+
+Tasks:
+- My Tasks.
+- All Tasks (permission-based).
+- Kanban.
+- List.
+- Calendar.
+- Priority, due date, assignee and status.
+- Task checklist and comments.
+
+## 8. Automation Center
+
+Build a beginner-friendly automation center with:
+- Automation dashboard.
+- Ready-made templates.
+- Visual builder.
+- Trigger selector.
+- Condition builder.
+- Action builder.
+- Test mode.
+- Enable/pause controls.
+- Execution history.
+- Failed execution logs.
+- Retry action.
+
+Visual builder:
+WHEN (Trigger) → IF (Conditions) → THEN (Actions)
+
+Examples:
+- New lead → assign employee → notify owner.
+- Follow-up due → notify assigned employee.
+- Deal won → create project.
+- Task overdue → notify manager.
+- Invoice due → notify finance staff.
+- Payment received → notify owner.
+
+Make advanced configuration optional and explain every trigger and action using plain language.
+
+## 9. Finance
+
+Build:
+- Finance overview.
+- Invoices.
+- Invoice detail.
+- Payments.
+- Expenses.
+- Recurring billing.
+- Tax summaries.
+- Outstanding payment overview.
+
+Display currency according to the agency's configured currency. Use INR for the initial India demo agency.
+
+## 10. Notification Center
+
+Create:
+- Notification bell.
+- Unread count.
+- Notification dropdown.
+- Full notification history.
+- Mark as read.
+- Mark all as read.
+- Notification preferences.
+
+Support in-app notifications first, then browser/mobile Web Push, email and official WhatsApp Business integration.
+
+Notifications must respect tenant boundaries, permissions, user preferences and consent.
+
+## 11. Mobile Layout
+
+Build dedicated responsive behavior:
+- Sidebar becomes mobile drawer.
+- Bottom navigation: Home, Leads, Projects, Tasks, More.
+- Floating Quick Add button.
+- Cards instead of wide data tables.
+- Filter panels become mobile drawers or bottom sheets.
+- Forms use full-width inputs.
+- Charts resize appropriately.
+- Touch targets should be comfortably sized.
+- Avoid horizontal scrolling except where absolutely necessary.
+
+## 12. UX Details
+
+- Use skeleton loaders for data fetching.
+- Show meaningful empty states with a clear next action.
+- Confirm destructive actions.
+- Provide undo where practical.
+- Preserve form data after validation errors.
+- Show toast feedback after successful actions.
+- Use searchable dropdowns for long lists.
+- Use pagination or controlled infinite loading.
+- Add tooltips for unclear icons.
+- Avoid unnecessary confirmation dialogs for safe actions.
+- Provide sensible defaults and remember user filters where appropriate.
+
+## 13. Technical Implementation
+
+Use the existing project architecture and backend specification.
+
+Preferred frontend:
+- Django Templates
+- Tailwind CSS
+- HTMX
+- Vanilla JavaScript
+- Chart.js
+- Lucide icons
+
+Do not introduce React unless a specific interactive requirement justifies it.
+
+Requirements:
+- Reusable template components.
+- Shared design tokens.
+- Consistent form and table components.
+- Responsive CSS.
+- Accessible controls.
+- Server-side permission enforcement.
+- Tenant-aware querysets.
+- Real backend data.
+- CSRF protection.
+- No hardcoded secrets.
+- No fake success states.
+
+## 14. Implementation Order
+
+1. Design tokens and base layout.
+2. Sidebar and header.
+3. Dashboard.
+4. Leads and lead details.
+5. Clients and sales.
+6. Projects and tasks.
+7. Automation Center.
+8. Finance.
+9. Notification Center.
+10. Responsive mobile layouts.
+11. Accessibility and usability testing.
+12. Cross-browser QA.
+
+## 15. Final Acceptance Criteria
+
+The design is complete only when:
+- All main modules use the same design system.
+- The owner can understand the dashboard without training.
+- A user can add a lead without unnecessary fields.
+- Navigation is consistent.
+- Important alerts are visible.
+- All major pages work on mobile and desktop.
+- All actions are connected to real backend functionality.
+- Permissions and tenant isolation are enforced server-side.
+- Loading, empty, error and success states exist.
+- No page is left as a non-functional visual mockup.
+
+First inspect the existing repository and current master project specification. Implement this UI/UX specification without removing any previously defined business functionality, data models, automation requirements or security requirements.

@@ -1,0 +1,11 @@
+.venv/
+.env
+db.sqlite3
+**/__pycache__/
+staticfiles/
+.pytest_cache/
+frontend/node_modules/
+frontend/dist/
+frontend/playwright-report/
+frontend/test-results/
+.private-uploads/

@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block body %}
+<section class="card panel form-card">
+  <h1>Accept workspace invitation</h1>
+  <form method="post">
+    {% csrf_token %}
+    <button class="button primary" type="submit">Join workspace</button>
+  </form>
+</section>
+{% endblock %}

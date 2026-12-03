@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Notifications · AgencyFlow{% endblock %}
+{% block body %}
+<header class="page-header">
+  <div><h1>Notifications</h1><p>{{ unread_count }} unread</p></div>
+  {% if unread_count %}<form method="post" action="{% url 'notification_read_all' %}">{% csrf_token %}<button class="button" type="submit">Mark all as read</button></form>{% endif %}
+</header>
+<section class="card panel">
+  <ul class="feed">
+    {% for item in workflow_alerts %}<li><strong>{{ item.message }}</strong><small>{{ item.created_at|date:"j M Y, H:i" }}</small></li>{% endfor %}
+    {% for item in page %}
+      <li>
+        <div><strong>{{ item.event.lead.name }} · New lead</strong><small>{{ item.event.lead.get_source_display }} · {{ item.created_at|date:"j M Y, H:i" }}{% if not item.read_at %} · Unread{% endif %}</small></div>
+        {% if item.event.lead.archived %}<span>Archived</span>{% else %}<form method="post" action="{% url 'notification_read' item.pk %}">{% csrf_token %}<button class="button" type="submit">View lead</button></form>{% endif %}
+      </li>
+    {% empty %}{% if not workflow_alerts %}<li class="muted">You don’t have any notifications yet.</li>{% endif %}{% endfor %}
+  </ul>
+  {% include "pagination.html" %}
+</section>
+{% endblock %}

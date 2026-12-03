@@ -1,0 +1,22 @@
+{% if leads %}
+<table>
+  <thead><tr><th scope="col">Lead</th><th scope="col">Source</th><th scope="col">Status</th><th scope="col">Assignee</th><th scope="col">Follow-up</th></tr></thead>
+  <tbody>
+    {% for lead in leads %}
+      <tr>
+        <td><a class="lead-name" href="{% url 'lead_detail' lead.pk %}">{{ lead.name }}</a><small>{{ lead.phone }}</small></td>
+        <td data-label="Source">{{ lead.get_source_display }}</td>
+        <td data-label="Status"><span class="badge {{ lead.status }}">{{ lead.get_status_display }}</span></td>
+        <td data-label="Assignee">{{ lead.assignee.user.username|default:"Unassigned" }}</td>
+        <td data-label="Follow-up">{{ lead.follow_up|date:"j M Y"|default:"—" }}</td>
+      </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="empty">
+  <h3>No leads found</h3>
+  {% if query or status %}<a href="{% url 'leads' %}">Clear filters</a>
+  {% elif can_add_lead %}<a href="{% url 'lead_create' %}">Add a lead</a>{% endif %}
+</div>
+{% endif %}

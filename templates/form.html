@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · AgencyFlow{% endblock %}
+{% block body %}
+{% if can_view_leads and form.phone %}<a class="breadcrumb" href="{% url 'leads' %}">← Leads</a>{% endif %}
+<section class="card panel form-card">
+  <h1>{{ title }}</h1>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% if form.phone %}
+      {{ form.name.as_field_group }}
+      {{ form.phone.as_field_group }}
+      {{ form.source.as_field_group }}
+      <details class="more-fields" {% if form.errors or form.instance.created_at %}open{% endif %}>
+        <summary>More lead details</summary>
+        {% for field in form %}
+          {% if field.name != "name" and field.name != "phone" and field.name != "source" %}
+            <div>{{ field.as_field_group }}</div>
+          {% endif %}
+        {% endfor %}
+      </details>
+    {% else %}{{ form.as_div }}{% endif %}
+    <button class="button primary" type="submit">{{ submit }}</button>
+  </form>
+  {% if signup %}<p class="muted">Already have an account? <a href="{% url 'login' %}">Sign in</a></p>{% endif %}
+</section>
+{% endblock %}

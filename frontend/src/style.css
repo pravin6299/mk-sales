@@ -1,0 +1,10 @@
+@import "tailwindcss";
+
+@layer base {
+  body { @apply bg-slate-50 text-slate-900; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-blue-600; }
+}
+@layer components {
+  .panel { @apply rounded-xl border border-slate-200 bg-white p-5; }
+  .control { @apply min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm hover:bg-slate-50; }
+}
